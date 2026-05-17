@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>旅行助手 Agent</title>
+  <style>
+    :root {
+      --bg: #0f1720;
+      --panel: rgba(20, 28, 38, 0.86);
+      --panel-strong: #162231;
+      --text: #f6efe1;
+      --muted: #aab7c6;
+      --brand: #f4b860;
+      --brand-2: #7dd3fc;
+      --ok: #7ce2b2;
+      --line: rgba(255,255,255,0.08);
+      --shadow: 0 28px 80px rgba(0, 0, 0, 0.36);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(125, 211, 252, 0.16), transparent 30%),
+        radial-gradient(circle at right top, rgba(244, 184, 96, 0.14), transparent 24%),
+        linear-gradient(180deg, #0b1118, #101926 28%, #0f1720 100%);
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 28px 18px 42px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    .hero-card {
+      background: linear-gradient(180deg, rgba(22, 34, 49, 0.96), rgba(17, 25, 38, 0.92));
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -120px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 184, 96, 0.18), transparent 60%);
+      pointer-events: none;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(125, 211, 252, 0.12);
+      color: #bfe8ff;
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(30px, 4vw, 54px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+      max-width: 64ch;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.03);
+      padding: 14px;
+      min-height: 94px;
+    }
+    .mini b { display:block; margin-bottom: 6px; }
+    .mini span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .form-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #d8e1ea;
+      margin-bottom: 8px;
+    }
+    input, select, button {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(8, 12, 18, 0.72);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 14px 14px;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: rgba(125, 211, 252, 0.65);
+      box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.12);
+    }
+    .wide { grid-column: 1 / -1; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.18s ease;
+    }
+    .chip input { width: auto; margin: 0; }
+    .chip.active {
+      background: rgba(244, 184, 96, 0.14);
+      border-color: rgba(244, 184, 96, 0.42);
+      color: #fff4d9;
+      transform: translateY(-1px);
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .btn {
+      width: auto;
+      padding: 14px 18px;
+      border: none;
+      background: linear-gradient(135deg, #f4b860, #f08c52);
+      color: #23160a;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(240, 140, 82, 0.24);
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: none;
+    }
+    .status {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .output {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .budget-card, .day-card, .note-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .budget-card {
+      background: linear-gradient(180deg, rgba(22, 34, 49, 0.96), rgba(15, 23, 32, 0.9));
+    }
+    .budget-card strong, .day-card h3 {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    .value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .trip-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .pill {
+      font-size: 12px;
+      color: #dfe8f2;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+    .day-card h3 { font-size: 20px; margin: 0 0 8px; }
+    .day-card p { margin: 0; color: var(--muted); line-height: 1.7; }
+    .blocks {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .block {
+      border-left: 3px solid rgba(244, 184, 96, 0.8);
+      background: rgba(255,255,255,0.04);
+      padding: 12px 14px;
+      border-radius: 14px;
+    }
+    .block b { display: block; margin-bottom: 4px; }
+    .spots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .spot {
+      overflow: hidden;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .spot img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.06) contrast(1.02);
+    }
+    .spot-body {
+      padding: 12px 12px 14px;
+    }
+    .spot-body small { color: #f4b860; display: inline-block; margin-bottom: 6px; }
+    .spot-body p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .note-card ul {
+      margin: 10px 0 0 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .weather-card {
+      background: linear-gradient(180deg, rgba(22, 34, 49, 0.96), rgba(15, 23, 32, 0.9));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .weather-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    .weather-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .weather-card .advice {
+      margin-top: 10px;
+      color: #fff2cc;
+      font-size: 13px;
+    }
+    .hidden { display: none; }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: var(--brand);
+      animation: spin 0.9s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; }
+      .budget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .spots { grid-template-columns: 1fr; }
+      .mini-grid, .form-grid { grid-template-columns: 1fr; }
+      .actions { flex-wrap: wrap; }
+      .status { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Travel Assistant Agent · Python 后端流式输出</div>
+        <h1>把想去的城市，变成一份可执行的旅行计划。</h1>
+        <p class="subtitle">
+          你输入目的地、日期、偏好和出行方式后，后端会边生成边返回行程。
+          结果里包含每天安排、景点配图和预算估算，适合快速做决策。
+        </p>
+        <div class="mini-grid">
+          <div class="mini">
+            <b>流式返回</b>
+            <span>行程会按“概览 - 预算 - 每日计划 - 小贴士”逐段显示。</span>
+          </div>
+          <div class="mini">
+            <b>景点配图</b>
+            <span>每个景点会带一张相关图片，方便先看氛围再决定。</span>
+          </div>
+          <div class="mini">
+            <b>预算估算</b>
+            <span>会给出住宿、餐饮、门票、交通等拆分费用。</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-card">
+        <form id="trip-form">
+          <div class="form-grid">
+            <div class="wide">
+              <label for="destination_city">想去的城市</label>
+              <input id="destination_city" name="destination_city" placeholder="例如：杭州 / 成都 / 北京" required />
+            </div>
+            <div>
+              <label for="origin_city">出发地（可选）</label>
+              <input id="origin_city" name="origin_city" placeholder="例如：上海" />
+            </div>
+            <div>
+              <label for="transport">出行方式</label>
+              <select id="transport" name="transport">
+                <option>高铁</option>
+                <option>飞机</option>
+                <option>自驾</option>
+                <option>地铁/公交</option>
+              </select>
+            </div>
+            <div>
+              <label for="depart_date">出发时间</label>
+              <input id="depart_date" name="depart_date" type="date" required />
+            </div>
+            <div>
+              <label for="return_date">回程时间</label>
+              <input id="return_date" name="return_date" type="date" required />
+            </div>
+            <div class="wide">
+              <label>旅行喜好</label>
+              <div class="chips" id="pref-chips">
+                <label class="chip"><input type="checkbox" value="美食" /> 美食</label>
+                <label class="chip"><input type="checkbox" value="博物馆" /> 博物馆</label>
+                <label class="chip"><input type="checkbox" value="自然风光" /> 自然风光</label>
+                <label class="chip"><input type="checkbox" value="历史古迹" /> 历史古迹</label>
+                <label class="chip"><input type="checkbox" value="购物" /> 购物</label>
+                <label class="chip"><input type="checkbox" value="夜生活" /> 夜生活</label>
+              </div>
+            </div>
+            <div class="wide">
+              <label for="budget_style">预算风格</label>
+              <select id="budget_style" name="budget_style">
+                <option>经济</option>
+                <option selected>舒适</option>
+                <option>豪华</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="submit-btn" type="submit">生成行程</button>
+            <button class="btn secondary" id="reset-btn" type="button">清空结果</button>
+            <button class="btn secondary" id="health-btn" type="button">检查模型</button>
+            <div class="status" id="status">等待输入</div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="output">
+      <div id="summary" class="note-card hidden"></div>
+      <div id="weather" class="weather-grid hidden"></div>
+      <div id="budget" class="budget-grid hidden"></div>
+      <div id="days" class="output"></div>
+      <div id="tips" class="note-card hidden"></div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("trip-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const healthBtn = document.getElementById("health-btn");
+    const statusEl = document.getElementById("status");
+    const summaryEl = document.getElementById("summary");
+    const weatherEl = document.getElementById("weather");
+    const budgetEl = document.getElementById("budget");
+    const daysEl = document.getElementById("days");
+    const tipsEl = document.getElementById("tips");
+    const chips = [...document.querySelectorAll("#pref-chips .chip")];
+
+    const setChipState = (label) => {
+      const input = label.querySelector("input");
+      label.classList.toggle("active", input.checked);
+    };
+
+    chips.forEach((label) => {
+      const input = label.querySelector("input");
+      setChipState(label);
+      input.addEventListener("change", () => setChipState(label));
+      label.addEventListener("click", (event) => {
+        if (event.target === input) return;
+        event.preventDefault();
+        input.checked = !input.checked;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+
+    const renderBudget = (budget) => {
+      budgetEl.innerHTML = "";
+      const order = ["交通", "住宿", "餐饮", "市内交通", "门票", "总计"];
+      order.forEach((key) => {
+        const card = document.createElement("div");
+        card.className = "budget-card";
+        card.innerHTML = `<strong>${key}</strong><div class="value">¥${budget[key]}</div>`;
+        budgetEl.appendChild(card);
+      });
+      budgetEl.classList.remove("hidden");
+    };
+
+    const renderWeather = (weather) => {
+      weatherEl.innerHTML = weather.map((item) => `
+        <div class="weather-card">
+          <strong>${item.title}</strong>
+          <p>${item.text}</p>
+          <div class="advice">出行建议：${item.recommendation}</div>
+        </div>
+      `).join("");
+      weatherEl.classList.remove("hidden");
+    };
+
+    const renderSummary = (meta) => {
+      summaryEl.innerHTML = `
+        <h3 style="margin:0 0 8px;">${meta.destination} 行程概览</h3>
+        <p style="margin:0; color: var(--muted); line-height:1.7;">${meta.intro}</p>
+        <div class="trip-meta">
+          <span class="pill">天数：${meta.days} 天</span>
+          <span class="pill">出行方式：${meta.transport}</span>
+          <span class="pill">偏好：${(meta.preferences || []).join("、") || "未指定"}</span>
+        </div>
+      `;
+      summaryEl.classList.remove("hidden");
+    };
+
+    const renderDay = (day) => {
+      const card = document.createElement("article");
+      card.className = "day-card";
+      card.innerHTML = `
+        <h3>${day.title}</h3>
+        <p>${day.summary}</p>
+        <div class="blocks">
+          ${day.blocks.map((block) => `
+            <div class="block">
+              <b>${block.time}</b>
+              <span>${block.content}</span>
+            </div>
+          `).join("")}
+        </div>
+        <div class="spots">
+          ${day.spots.map((spot) => `
+            <div class="spot">
+              <img src="${spot.image}" alt="${spot.name}" loading="lazy" />
+              <div class="spot-body">
+                <small>${spot.category} · 门票约 ¥${spot.ticket}</small>
+                <h4 style="margin:0 0 8px;">${spot.name}</h4>
+                <p>${spot.description}</p>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      daysEl.appendChild(card);
+    };
+
+    const renderTips = (tips) => {
+      tipsEl.innerHTML = `
+        <h3 style="margin:0;">旅行小贴士</h3>
+        <ul>${tips.map((tip) => `<li>${tip}</li>`).join("")}</ul>
+      `;
+      tipsEl.classList.remove("hidden");
+    };
+
+    const clearOutput = () => {
+      summaryEl.classList.add("hidden");
+      weatherEl.classList.add("hidden");
+      budgetEl.classList.add("hidden");
+      daysEl.innerHTML = "";
+      tipsEl.classList.add("hidden");
+      summaryEl.innerHTML = "";
+      weatherEl.innerHTML = "";
+      budgetEl.innerHTML = "";
+      tipsEl.innerHTML = "";
+    };
+
+    resetBtn.addEventListener("click", clearOutput);
+
+    function readPreferences() {
+      return chips
+        .map((label) => label.querySelector("input"))
+        .filter((input) => input.checked)
+        .map((input) => input.value);
+    }
+
+    async function consumeSSE(response) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split("\n\n");
+        buffer = chunks.pop();
+        for (const chunk of chunks) {
+          const line = chunk.split("\n").find((item) => item.startsWith("data: "));
+          if (!line) continue;
+          const raw = line.slice(6);
+          const message = JSON.parse(raw);
+          const { event, payload } = message;
+          if (event === "meta") renderSummary(payload);
+          if (event === "status") statusEl.textContent = payload.message;
+          if (event === "error") {
+            statusEl.textContent = `生成失败：${payload.message}`;
+            throw new Error(payload.message);
+          }
+          if (event === "weather") renderWeather(payload);
+          if (event === "budget") renderBudget(payload);
+          if (event === "day") renderDay(payload);
+          if (event === "tips") renderTips(payload);
+          if (event === "done") statusEl.textContent = payload.message;
+        }
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearOutput();
+      statusEl.innerHTML = `<span class="spinner"></span>正在生成行程...`;
+      submitBtn.disabled = true;
+
+      const fd = new FormData(form);
+      const payload = {
+        origin_city: fd.get("origin_city")?.toString().trim() || "",
+        destination_city: fd.get("destination_city")?.toString().trim() || "",
+        depart_date: fd.get("depart_date"),
+        return_date: fd.get("return_date"),
+        preferences: readPreferences(),
+        transport: fd.get("transport"),
+        budget_style: fd.get("budget_style"),
+      };
+
+      try {
+        const response = await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok || !response.body) {
+          throw new Error("后端没有成功返回行程流");
+        }
+
+        await consumeSSE(response);
+        statusEl.textContent = "已完成";
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = `生成失败：${error.message}`;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    healthBtn.addEventListener("click", async () => {
+      statusEl.innerHTML = `<span class="spinner"></span>正在检查模型...`;
+      try {
+        const response = await fetch("/health/llm");
+        const data = await response.json();
+        statusEl.textContent = data.ok ? `模型可用：${data.model}` : `模型不可用：${data.message}`;
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = `检查失败：${error.message}`;
+      }
+    });
+
+    const today = new Date();
+    const addDays = (days) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    };
+    document.getElementById("depart_date").value = addDays(7);
+    document.getElementById("return_date").value = addDays(10);
+  </script>
+</body>
+</html>
