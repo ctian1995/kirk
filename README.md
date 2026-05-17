@@ -68,7 +68,7 @@ docker compose down
 - `2 vCPU / 4 GB`
 - `40 GB` 以上系统盘
 - 地域优先香港或海外，若是中国内地地域先完成备案
-- 安全组只开放 `22`、`80`、`443`
+- 安全组只开放 `22`、`80`
 
 推荐目录结构：
 
@@ -79,9 +79,6 @@ docker compose down
 ├── Dockerfile
 ├── nginx/
 │   └── default.prod.conf
-└── certs/
-    ├── fullchain.pem
-    └── privkey.pem
 ```
 
 在 ECS 上的执行步骤：
@@ -91,7 +88,6 @@ git clone <你的仓库地址> /opt/travel-assistant
 cd /opt/travel-assistant
 cp .env.example .env
 # 编辑 .env，填入 DASHSCOPE_API_KEY
-# 把 SSL 证书放到 /opt/travel-assistant/certs/
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
@@ -99,14 +95,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ```bash
 curl http://127.0.0.1/health
-curl -k https://127.0.0.1/health
-curl -k https://127.0.0.1/health/llm
-```
-
-如果你要先不上 HTTPS，可以临时用开发版：
-
-```bash
-docker compose up -d --build
+curl http://127.0.0.1/health/llm
 ```
 
 如果后面要更新代码：
